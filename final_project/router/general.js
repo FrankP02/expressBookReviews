@@ -3,6 +3,7 @@ let books = require("./booksdb.js");
 let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
 const public_users = express.Router();
+const axios = require('axios');
 
 const doesExist = (username) => {
     // Filter the users array for any user with the same username
@@ -42,13 +43,37 @@ public_users.get('/',function (req, res) {
   res.send(JSON.stringify(books,null,4));
 });
 
+public_users.get('/async/books', async function (req, res) {
+    try {
+      const response = await axios.get('http://localhost:5000/');
+      return res.status(200).json(response.data);
+    } catch (error) {
+      return res.status(500).json({ message: "Error fetching books", error: error.message });
+    }
+});
+
 // Get book details based on ISBN
 public_users.get('/isbn/:isbn',function (req, res) {
   //Write your code here
   const isbn = req.params.isbn;
+  if (!books[isbn]) {
+    return res.status(404).json({ message: "Book not found" });
+  }
   return res.status(200).json(books[isbn]);
 });
-  
+
+public_users.get('/async/isbn/:isbn', async function (req, res) {
+    try {
+      const response = await axios.get(`http://localhost:5000/isbn/${req.params.isbn}`);
+      return res.status(200).json(response.data);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      return res.status(500).json({ message: "Error fetching book", error: error.message });
+    }
+});
+
 // Get book details based on author
 public_users.get('/author/:author',function (req, res) {
   //Write your code here
@@ -67,6 +92,19 @@ public_users.get('/author/:author',function (req, res) {
     return res.status(200).json(total);
   }
 });
+public_users.get('/async/author/:author', async function (req, res) {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/author/${encodeURIComponent(req.params.author)}`
+      );
+      return res.status(200).json(response.data);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        return res.status(404).json(error.response.data);
+      }
+      return res.status(500).json({ message: "Error fetching books", error: error.message });
+    }
+});
 
 // Get all books based on title
 public_users.get('/title/:title',function (req, res) {
@@ -81,6 +119,20 @@ public_users.get('/title/:title',function (req, res) {
   }
   //fail
   return res.status(404).json("That book is not here.");
+});
+
+public_users.get('/async/title/:title', async function (req, res) {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/title/${encodeURIComponent(req.params.title)}`
+      );
+      return res.status(200).json(response.data);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        return res.status(404).json(error.response.data);
+      }
+      return res.status(500).json({ message: "Error fetching book", error: error.message });
+    }
 });
 
 //  Get book review
